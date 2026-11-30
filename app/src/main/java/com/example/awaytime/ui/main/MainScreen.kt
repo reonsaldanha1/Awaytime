@@ -78,6 +78,7 @@ fun MainScreen(
         WidgetCategoryItem("streaks", "Focus & Streaks", "Current offline streak & phone-free intervals", R.drawable.ic_hourglass, PastelPink),
         WidgetCategoryItem("goals", "Daily Goals", "Set daily task deadlines with pre & on-time reminder alerts", R.drawable.ic_target, PastelMint),
         WidgetCategoryItem("app_timers", "App Timers", "Set specific app daily limits & auto-block access", R.drawable.ic_timer, PastelCoral),
+        WidgetCategoryItem("pause_launch", "Pause Before Launch", "10s mindful pause & quote before opening selected apps", R.drawable.ic_hourglass, PastelTeal),
         WidgetCategoryItem("permissions", "Tracking & Permissions", "Usage Access permission for millisecond precision", R.drawable.ic_shield, PastelPurple)
     )
 
@@ -384,6 +385,9 @@ fun MainScreen(
                         onDismiss = { selectedItem = null }
                     )
                     "app_timers" -> AppTimersScreen(
+                        onDismiss = { selectedItem = null }
+                    )
+                    "pause_launch" -> PauseLaunchScreen(
                         onDismiss = { selectedItem = null }
                     )
                     else -> currentItem?.let { item ->

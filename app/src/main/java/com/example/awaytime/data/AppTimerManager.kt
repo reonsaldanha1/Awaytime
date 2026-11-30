@@ -203,8 +203,9 @@ object AppTimerManager {
         val hasTimers = hasAnyTimer(context)
         val isFocusActive = FocusSessionManager.isFocusActive(context)
         val hasBlockedDistractions = DistractionManager.getBlockedPackages(context).isNotEmpty()
+        val hasPausedApps = PauseLaunchManager.hasAnyPausedApp(context)
 
-        if (hasTimers || isFocusActive || hasBlockedDistractions) {
+        if (hasTimers || isFocusActive || hasBlockedDistractions || hasPausedApps) {
             val intent = Intent(context, FocusMonitorService::class.java).apply {
                 action = FocusMonitorService.ACTION_START_FOCUS
             }

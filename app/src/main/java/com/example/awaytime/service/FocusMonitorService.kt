@@ -26,8 +26,10 @@ import com.example.awaytime.R
 import com.example.awaytime.data.AppTimerManager
 import com.example.awaytime.data.DistractionManager
 import com.example.awaytime.data.FocusSessionManager
+import com.example.awaytime.data.PauseLaunchManager
 import com.example.awaytime.ui.focus.AppLimitBlockActivity
 import com.example.awaytime.ui.focus.FocusBlockActivity
+import com.example.awaytime.ui.focus.PauseLaunchActivity
 
 class FocusMonitorService : Service() {
 
@@ -78,15 +80,16 @@ class FocusMonitorService : Service() {
         val hasTimers = AppTimerManager.hasAnyTimer(this)
         val focusActive = FocusSessionManager.isFocusActive(this)
         val hasDistractions = DistractionManager.getBlockedPackages(this).isNotEmpty()
+        val hasPausedApps = PauseLaunchManager.hasAnyPausedApp(this)
 
         if (action == ACTION_STOP_FOCUS) {
-            if (!hasTimers && !focusActive && !hasDistractions) {
+            if (!hasTimers && !focusActive && !hasDistractions && !hasPausedApps) {
                 stopFocusMonitoring()
                 return START_NOT_STICKY
             }
         }
 
-        if (!focusActive && !hasTimers && !hasDistractions) {
+        if (!focusActive && !hasTimers && !hasDistractions && !hasPausedApps) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -104,8 +107,9 @@ class FocusMonitorService : Service() {
         val focusActive = FocusSessionManager.isFocusActive(this)
         val hasTimers = AppTimerManager.hasAnyTimer(this)
         val blockedDistractions = DistractionManager.getBlockedPackages(this)
+        val hasPausedApps = PauseLaunchManager.hasAnyPausedApp(this)
 
-        if (!focusActive && !hasTimers && blockedDistractions.isEmpty()) {
+        if (!focusActive && !hasTimers && blockedDistractions.isEmpty() && !hasPausedApps) {
             stopFocusMonitoring()
             return
         }
@@ -120,6 +124,8 @@ class FocusMonitorService : Service() {
         }
         if (FocusSessionManager.getHomeLaunchers(this).contains(fgPkg)) {
             if (isOverlayAttached) hideRestrictionOverlay()
+            PauseLaunchManager.onLauncherObserved()
+            PauseLaunchManager.clearDismissed()
             lastBlockedPkg = null
             return
         }
@@ -154,7 +160,24 @@ class FocusMonitorService : Service() {
             }
         }
 
+        // 4. Pause Before App Launch Check (10-second mindful countdown)
+        if (hasPausedApps && PauseLaunchManager.isAppPaused(this, fgPkg)) {
+            if (PauseLaunchManager.checkAndUpdatePass(fgPkg)) {
+                if (isOverlayAttached) hideRestrictionOverlay()
+                lastBlockedPkg = null
+                return
+            }
+            if (PauseLaunchManager.isRecentlyDismissed(fgPkg)) {
+                return
+            }
+            lastBlockedPkg = fgPkg
+            showPauseBeforeLaunch(fgPkg)
+            return
+        }
+
         // Allowed app
+        PauseLaunchManager.checkAndUpdatePass(fgPkg)
+        PauseLaunchManager.clearDismissed()
         if (isOverlayAttached) {
             hideRestrictionOverlay()
         }
@@ -164,6 +187,32 @@ class FocusMonitorService : Service() {
     private var lastFocusLaunchTime = 0L
     private var lastDistractionLaunchTime = 0L
     private var lastAppLimitLaunchTime = 0L
+    private var lastPauseLaunchTime = 0L
+
+    private fun showPauseBeforeLaunch(packageName: String) {
+        hideRestrictionOverlay()
+
+        val now = System.currentTimeMillis()
+        if (now - lastPauseLaunchTime < 1200L && lastBlockedPkg == packageName) {
+            return
+        }
+        lastPauseLaunchTime = now
+
+        if (!FocusSessionManager.canDrawOverlays(this)) {
+            kickToHomeAndNotify(packageName, isDistractionLock = false, timerMin = 0, usedMillis = 0, isFocus = false)
+            return
+        }
+
+        try {
+            val intent = Intent(this, PauseLaunchActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra(PauseLaunchActivity.EXTRA_PACKAGE_NAME, packageName)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.e("FocusMonitorService", "Error launching PauseLaunchActivity", e)
+        }
+    }
 
     private fun showFocusRestrictionOverlay(packageName: String) {
         // Ensure no WindowManager overlay view is displayed so only the single warning screen is shown

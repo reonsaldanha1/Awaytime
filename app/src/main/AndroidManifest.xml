@@ -122,6 +122,15 @@
             android:launchMode="singleInstance"
             android:noHistory="true" />
 
+        <!-- Pause Before App Launch Screen -->
+        <activity
+            android:name=".ui.focus.PauseLaunchActivity"
+            android:theme="@style/Theme.Awaytime"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:noHistory="true" />
+
         <!-- Foreground Focus Monitor Service -->
         <service
             android:name=".service.FocusMonitorService"
