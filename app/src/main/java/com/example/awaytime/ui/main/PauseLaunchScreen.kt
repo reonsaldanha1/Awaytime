@@ -33,9 +33,9 @@ import com.example.awaytime.util.AppIconCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val PauseCardBg = Color(0xFF0C0D12)
-private val PauseCardBorder = Color(0xFF1C1F28)
-private val PauseMutedGray = Color(0xFFA2A9B8)
+private val PauseCardBg = Color(0xFF0D1117)
+private val PauseCardBorder = Color(0xFF1E2638)
+private val PauseMutedGray = Color(0xFF94A3B8)
 
 @Composable
 fun PauseLaunchScreen(
@@ -90,7 +90,7 @@ fun PauseLaunchScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
+            .background(Color(0xFF090A0F))
     ) {
         Column(
             modifier = Modifier.fillMaxSize()

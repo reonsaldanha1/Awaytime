@@ -48,9 +48,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.awaytime.model.DailyWellbeingData
 
-private val DarkCardBg = Color(0xFF0C0D12)
-private val DarkCardBorder = Color(0xFF1C1F28)
-private val TextMutedGray = Color(0xFFA2A9B8)
+private val DarkCardBg = Color(0xFF0D1117)
+private val DarkCardBorder = Color(0xFF1E2638)
+private val TextMutedGray = Color(0xFF94A3B8)
 
 @Composable
 fun DailyWellbeingScreen(
@@ -106,23 +106,23 @@ fun DailyWellbeingScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
+            .background(Color(0xFF090A0F))
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Top Bar with Dailyaway title, back arrow, and right icons
+            // Top Bar with Dailyaway title, Live sync pill, back arrow, and refresh
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onDismiss) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_arrow_back),
                         contentDescription = "Back",
-                        tint = Color.White,
+                        tint = Color(0xFFDFE2EB),
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -131,11 +131,26 @@ fun DailyWellbeingScreen(
 
                 Text(
                     text = "Dailyaway",
-                    color = Color.White,
+                    color = Color(0xFFDFE2EB),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.3).sp
                 )
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Surface(
+                    color = Color(0x2610B981),
+                    shape = CircleShape
+                ) {
+                    Text(
+                        text = "Live sync",
+                        color = Color(0xFF4EDEA3),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
 
                 Spacer(modifier = Modifier.weight(1f))
 

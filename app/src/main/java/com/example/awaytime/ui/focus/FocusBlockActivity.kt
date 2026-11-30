@@ -159,7 +159,7 @@ fun FocusBlockScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
+            .background(Color(0xFF090A0F))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

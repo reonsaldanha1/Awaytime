@@ -31,9 +31,9 @@ import com.example.awaytime.data.WidgetPreferences
 import com.example.awaytime.model.WidgetAccent
 import com.example.awaytime.model.WidgetFont
 
-private val DarkCardBg = Color(0xFF0C0D12)
-private val DarkCardBorder = Color(0xFF1C1F28)
-private val TextMutedGray = Color(0xFFA2A9B8)
+private val DarkCardBg = Color(0xFF0D1117)
+private val DarkCardBorder = Color(0xFF1E2638)
+private val TextMutedGray = Color(0xFF94A3B8)
 
 @Composable
 fun CustomizeWidgetScreen(
@@ -68,7 +68,7 @@ fun CustomizeWidgetScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
+            .background(Color(0xFF090A0F))
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -77,38 +77,53 @@ fun CustomizeWidgetScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onDismiss) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_arrow_back),
                         contentDescription = "Back",
-                        tint = Color.White,
+                        tint = Color(0xFFDFE2EB),
                         modifier = Modifier.size(24.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.width(6.dp))
 
-                Text(
-                    text = "Customize Widget",
-                    color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.3).sp
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Customize Widget",
+                        color = Color(0xFFDFE2EB),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.3).sp
+                    )
+                    Text(
+                        text = "Lockscreen & Home Aesthetics",
+                        color = TextMutedGray,
+                        fontSize = 11.5.sp
+                    )
+                }
 
-                Spacer(modifier = Modifier.weight(1f))
-
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_palette),
-                    contentDescription = null,
-                    tint = if (isMinimalMode) Color.White else Color(selectedAccent.colorLong),
+                Surface(
+                    color = Color(0xFFD0BCFF),
+                    shape = CircleShape,
                     modifier = Modifier
-                        .padding(end = 16.dp)
-                        .size(22.dp)
-                )
+                        .clip(CircleShape)
+                        .clickable {
+                            applyChanges()
+                            onDismiss()
+                        }
+                ) {
+                    Text(
+                        text = "✓ Save",
+                        color = Color(0xFF23005C),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
             }
 
             // Scrollable Settings

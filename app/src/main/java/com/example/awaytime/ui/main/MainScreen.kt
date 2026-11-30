@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,29 +26,38 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.awaytime.R
+import com.example.awaytime.data.AppTimerManager
 import com.example.awaytime.data.AwayTimeManager
 import com.example.awaytime.data.DistractionManager
+import com.example.awaytime.data.FocusSessionManager
+import com.example.awaytime.data.MotivationalQuotes
 import com.example.awaytime.data.WidgetPreferences
 import com.example.awaytime.model.DailyAwayStats
+import com.example.awaytime.model.DailyWellbeingData
 import com.example.awaytime.model.WeeklyAwayStats
 import com.example.awaytime.model.WidgetAccent
 import com.example.awaytime.model.WidgetTheme
 import com.example.awaytime.theme.*
-import com.example.awaytime.data.AppTimerManager
-import com.example.awaytime.data.FocusSessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,7 +106,8 @@ fun MainScreen(
 
     LaunchedEffect(selectedItem) {
         currentTab = when (selectedItem?.id) {
-            "customize", "themes" -> "Widget"
+            "daily" -> "Dailyaway"
+            "streaks", "focus" -> "Focus"
             "permissions" -> "Settings"
             null -> "Home"
             else -> "Home"
@@ -186,46 +197,141 @@ fun MainScreen(
                     scaleX = homeScale
                     scaleY = homeScale
                 }
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 18.dp)
         ) {
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // App Title and Logo
+            // Obsidian Sanctuary Top Header
+            val completedSessions = remember(todayStats) { FocusSessionManager.getCompletedSessions(context) }
+            val isFocusActiveNow = remember(todayStats) { FocusSessionManager.isFocusActive(context) }
+
             Row(
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_awaytime_logo),
-                    contentDescription = "Awaytime Logo",
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_awaytime_logo),
+                        contentDescription = "Awaytime Logo",
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Awaytime",
+                        color = TextPrimary,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp
+                    )
+                }
+
+                Surface(
+                    color = MindfulEmeraldBg,
+                    shape = CircleShape,
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "Awaytime",
-                    color = TextPrimary,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.5).sp
-                )
+                        .border(1.dp, MindfulEmeraldDeep.copy(alpha = 0.35f), CircleShape)
+                        .clickable {
+                            selectedItem = items.first { it.id == "streaks" }
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(MindfulEmerald)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isFocusActiveNow) "Focus Active" else "$completedSessions focus",
+                            color = MindfulEmerald,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // List of cards
+            val dailyQuote = remember { MotivationalQuotes.getRandomQuote() }
+
+            // Obsidian Sanctuary Dashboard Feed
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(bottom = 100.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(bottom = 110.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // 1. Today's Balance Hero Card
+                item {
+                    TodayBalanceHeroCard(
+                        todayStats = todayStats,
+                        wellbeingData = dailyWellbeingData,
+                        onClick = {
+                            selectedItem = items.first { it.id == "daily" }
+                        }
+                    )
+                }
+
+                // 2. Quick Focus Action Card ("Ready to detach?")
+                item {
+                    QuickDetachCard(
+                        isFocusActive = isFocusActiveNow,
+                        onStartFocus = {
+                            if (!isFocusActiveNow) {
+                                val allowed = FocusSessionManager.getAllowedPackages(context)
+                                    .ifEmpty { FocusSessionManager.getDefaultEssentialPackages(context) }
+                                FocusSessionManager.startFocusSession(context, 25, allowed)
+                            }
+                            selectedItem = items.first { it.id == "streaks" }
+                        }
+                    )
+                }
+
+                // 3. Section Header: FEATURES & ANALYTICS
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp, bottom = 2.dp, start = 2.dp, end = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "FEATURES & ANALYTICS",
+                            color = TextSecondary,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                        Text(
+                            text = "${items.size} Modules",
+                            color = SoftCyan,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                // 4. Feature Cards
                 items(items, key = { it.id }) { item ->
                     WidgetConfigCard(
                         item = item,
                         onClick = { selectedItem = item }
                     )
+                }
+
+                // 5. Daily Mindful Insight Card
+                item {
+                    DailyInsightCard(quote = dailyQuote)
                 }
             }
         }
@@ -418,20 +524,21 @@ fun MainScreen(
             }
         }
 
-        // Floating Bottom Navigation Bar: Home, Widget & Settings
+        // Floating Bottom Navigation Bar: Home, Dailyaway, Focus & Settings
         FloatingBottomBar(
             currentTab = currentTab,
             onTabSelected = { tab ->
                 currentTab = tab
                 when (tab) {
                     "Home" -> selectedItem = null
-                    "Widget" -> selectedItem = items.first { it.id == "customize" }
+                    "Dailyaway" -> selectedItem = items.first { it.id == "daily" }
+                    "Focus" -> selectedItem = items.first { it.id == "streaks" }
                     "Settings" -> selectedItem = items.first { it.id == "permissions" }
                 }
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 24.dp)
+                .padding(bottom = 20.dp)
         )
     }
 }
@@ -522,6 +629,360 @@ fun GenericConfigPage(
 }
 
 @Composable
+fun TodayBalanceHeroCard(
+    todayStats: DailyAwayStats,
+    wellbeingData: DailyWellbeingData,
+    onClick: () -> Unit
+) {
+    val totalDayMs = (todayStats.totalAwayMillis + wellbeingData.totalScreenMillis).coerceAtLeast(1L)
+    val awayRatio = (todayStats.totalAwayMillis.toFloat() / totalDayMs.toFloat()).coerceIn(0f, 1f)
+    val offlinePercent = (awayRatio * 100).toInt()
+    val animatedRatio by animateFloatAsState(
+        targetValue = awayRatio,
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "heroAwayRatio"
+    )
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(24.dp))
+            .clickable(onClick = onClick),
+        color = ObsidianSurface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color(0xFF101920), ObsidianSurface)
+                    )
+                )
+                .padding(20.dp)
+        ) {
+            // Top Row: TODAY'S BALANCE + delta pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(MindfulEmerald)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "TODAY'S BALANCE",
+                        color = TextPrimary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                }
+
+                val comp = wellbeingData.comparison
+                val badgeText = if (comp != null) {
+                    val arrow = if (comp.isReduction) "↘" else "↗"
+                    "$arrow ${comp.formattedDiff} (${if (comp.isReduction) "-" else "+"}${kotlin.math.abs(comp.percentChange)}%)"
+                } else {
+                    "$offlinePercent% offline today"
+                }
+                val isPositive = comp?.isReduction ?: true
+
+                Surface(
+                    color = if (isPositive) MindfulEmeraldBg else Color(0x26F59E0B),
+                    shape = CircleShape
+                ) {
+                    Text(
+                        text = badgeText,
+                        color = if (isPositive) MindfulEmerald else EnergeticAmber,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Middle Row: Time Away readout + Circular Gauge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Time Away",
+                        color = TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 36.sp)) {
+                                append("${todayStats.awayHours}")
+                            }
+                            withStyle(SpanStyle(color = MindfulEmerald, fontWeight = FontWeight.Bold, fontSize = 22.sp)) {
+                                append("h ")
+                            }
+                            withStyle(SpanStyle(color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 36.sp)) {
+                                append("${todayStats.awayMinutes}")
+                            }
+                            withStyle(SpanStyle(color = MindfulEmerald, fontWeight = FontWeight.Bold, fontSize = 22.sp)) {
+                                append("m")
+                            }
+                        },
+                        letterSpacing = (-0.8).sp
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(color = TextSecondary)) {
+                                append("Screen time: ")
+                            }
+                            withStyle(SpanStyle(color = ElectricVioletSoft, fontWeight = FontWeight.SemiBold)) {
+                                append(wellbeingData.formattedTotalScreenTime)
+                            }
+                        },
+                        fontSize = 13.sp
+                    )
+                }
+
+                // Circular Offline Gauge
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(92.dp)
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val stroke = 9.dp.toPx()
+                        drawArc(
+                            color = ObsidianSurfaceElevated,
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = MindfulEmerald,
+                            startAngle = -90f,
+                            sweepAngle = 360f * animatedRatio,
+                            useCenter = false,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "$offlinePercent%",
+                            color = TextPrimary,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Offline",
+                            color = TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Horizontal Multi-Segment Progress Bar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(ObsidianSurfaceElevated)
+            ) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    if (animatedRatio > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .weight(animatedRatio.coerceAtLeast(0.02f))
+                                .fillMaxHeight()
+                                .background(MindfulEmerald)
+                        )
+                    }
+                    val screenWeight = (1f - animatedRatio).coerceAtLeast(0f)
+                    if (screenWeight > 0.01f) {
+                        Box(
+                            modifier = Modifier
+                                .weight(screenWeight * 0.7f)
+                                .fillMaxHeight()
+                                .background(ElectricVioletBright)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight((screenWeight * 0.3f).coerceAtLeast(0.01f))
+                                .fillMaxHeight()
+                                .background(SoftCyan)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Legend
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(MindfulEmerald))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Away (${todayStats.formattedAwayTime()})",
+                        color = TextSecondary,
+                        fontSize = 11.5.sp
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(ElectricVioletBright))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Screen (${wellbeingData.formattedTotalScreenTime})",
+                        color = TextSecondary,
+                        fontSize = 11.5.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun QuickDetachCard(
+    isFocusActive: Boolean,
+    onStartFocus: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(22.dp)),
+        color = ObsidianSurface
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ObsidianSurfaceElevated),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_hourglass),
+                    contentDescription = null,
+                    tint = ElectricVioletSoft,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (isFocusActive) "Focus Active" else "Ready to detach?",
+                    color = TextPrimary,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = if (isFocusActive) "Tap to manage active focus session"
+                    else "Step away from screens for a 25m reset",
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Button(
+                onClick = onStartFocus,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isFocusActive) MindfulEmerald else ElectricVioletBright,
+                    contentColor = Color(0xFF0A0E14)
+                ),
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_hourglass),
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (isFocusActive) "View" else "Start 25m",
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun DailyInsightCard(quote: String) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
+        color = ObsidianSurface
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_sparkle),
+                contentDescription = null,
+                tint = MindfulEmerald,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "\"${quote.lowercase().replaceFirstChar { it.uppercase() }}\"",
+                    color = TextPrimary,
+                    fontSize = 13.sp,
+                    fontStyle = FontStyle.Italic,
+                    lineHeight = 19.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Awaytime Daily Insight",
+                    color = TextSecondary,
+                    fontSize = 11.5.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun WidgetConfigCard(
     item: WidgetCategoryItem,
     onClick: () -> Unit
@@ -534,6 +995,12 @@ fun WidgetConfigCard(
         label = "cardPressScale"
     )
 
+    val badgeLabel = when (item.id) {
+        "daily" -> "Live"
+        "pause_launch" -> "10s"
+        else -> null
+    }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -542,13 +1009,13 @@ fun WidgetConfigCard(
                 scaleY = cardScale
             }
             .clip(RoundedCornerShape(20.dp))
-            .border(1.dp, CardStroke, RoundedCornerShape(20.dp))
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = item.badgeColor),
                 onClick = onClick
             ),
-        color = CardDark
+        color = ObsidianSurface
     ) {
         Row(
             modifier = Modifier
@@ -556,39 +1023,59 @@ fun WidgetConfigCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Squircle pastel icon badge
+            // Obsidian squircle icon badge with luminous tint
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(item.badgeColor),
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ObsidianSurfaceElevated)
+                    .border(1.dp, item.badgeColor.copy(alpha = 0.2f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(id = item.iconRes),
                     contentDescription = null,
-                    tint = Color(0xFF1A1C24),
-                    modifier = Modifier.size(24.dp)
+                    tint = item.badgeColor,
+                    modifier = Modifier.size(21.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(
                 modifier = Modifier.weight(1f)
             ) {
-                Text(
-                    text = item.title,
-                    color = TextPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = item.title,
+                        color = TextPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (badgeLabel != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            color = if (item.id == "daily") MindfulEmeraldBg else ObsidianSurfaceElevated,
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = badgeLabel,
+                                color = if (item.id == "daily") MindfulEmerald else TextSecondary,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = item.description,
                     color = TextSecondary,
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -598,7 +1085,7 @@ fun WidgetConfigCard(
                 painter = painterResource(id = R.drawable.ic_chevron_right),
                 contentDescription = "Configure",
                 tint = TextMuted,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -613,9 +1100,9 @@ fun FloatingBottomBar(
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(32.dp))
-            .border(1.dp, CardStroke, RoundedCornerShape(32.dp)),
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(32.dp)),
         color = BottomNavBg,
-        shadowElevation = 16.dp
+        shadowElevation = 20.dp
     ) {
         Row(
             modifier = Modifier
@@ -623,7 +1110,6 @@ fun FloatingBottomBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Home Tab
             BottomNavItem(
                 title = "Home",
                 iconRes = R.drawable.ic_home,
@@ -631,15 +1117,20 @@ fun FloatingBottomBar(
                 onClick = { onTabSelected("Home") }
             )
 
-            // Widget Tab (opens Customize Widget)
             BottomNavItem(
-                title = "Widget",
-                iconRes = R.drawable.ic_widgets_grid,
-                isSelected = currentTab == "Widget",
-                onClick = { onTabSelected("Widget") }
+                title = "Dailyaway",
+                iconRes = R.drawable.ic_timer,
+                isSelected = currentTab == "Dailyaway",
+                onClick = { onTabSelected("Dailyaway") }
             )
 
-            // Settings Tab (opens Tracking & Permissions)
+            BottomNavItem(
+                title = "Focus",
+                iconRes = R.drawable.ic_hourglass,
+                isSelected = currentTab == "Focus",
+                onClick = { onTabSelected("Focus") }
+            )
+
             BottomNavItem(
                 title = "Settings",
                 iconRes = R.drawable.ic_settings,
@@ -676,7 +1167,7 @@ fun BottomNavItem(
     )
 
     val contentColor by animateColorAsState(
-        targetValue = if (isSelected) TextPrimary else TextSecondary,
+        targetValue = if (isSelected) ElectricVioletSoft else TextSecondary,
         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "navItemColor"
     )
@@ -694,12 +1185,12 @@ fun BottomNavItem(
                 indication = null,
                 onClick = onClick
             )
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
@@ -710,8 +1201,8 @@ fun BottomNavItem(
             Text(
                 text = title,
                 color = contentColor,
-                fontSize = 13.5.sp,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                fontSize = 11.sp,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
             )
         }
     }

@@ -167,7 +167,7 @@ fun PauseLaunchCountdownScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
+            .background(Color(0xFF090A0F))
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center
     ) {

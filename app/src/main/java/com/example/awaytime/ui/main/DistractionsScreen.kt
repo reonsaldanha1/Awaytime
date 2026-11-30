@@ -28,9 +28,9 @@ import com.example.awaytime.data.DistractionItem
 import com.example.awaytime.data.DistractionManager
 import com.example.awaytime.theme.PastelCoral
 
-private val DarkCardBg = Color(0xFF0C0D12)
-private val DarkCardBorder = Color(0xFF1C1F28)
-private val TextMutedGray = Color(0xFFA2A9B8)
+private val DarkCardBg = Color(0xFF0D1117)
+private val DarkCardBorder = Color(0xFF1E2638)
+private val TextMutedGray = Color(0xFF94A3B8)
 
 @Composable
 fun DistractionsScreen(
@@ -81,7 +81,7 @@ fun DistractionsScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
+            .background(Color(0xFF090A0F))
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
