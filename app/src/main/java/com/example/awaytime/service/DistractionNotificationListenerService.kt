@@ -33,19 +33,6 @@ class DistractionNotificationListenerService : NotificationListenerService() {
         super.onListenerConnected()
         instance = this
         Log.d("DistractionService", "DistractionNotificationListenerService connected")
-        // Dismiss any existing active notifications from currently blocked packages
-        try {
-            val activeSbns = activeNotifications ?: return
-            for (sbn in activeSbns) {
-                val pkg = sbn.packageName ?: continue
-                if (DistractionManager.isPackageBlocked(this, pkg)) {
-                    cancelNotification(sbn.key)
-                    Log.d("DistractionService", "Dismissed already-active notification on connect: $pkg")
-                }
-            }
-        } catch (e: Exception) {
-            Log.e("DistractionService", "Error scanning active notifications on connect", e)
-        }
     }
 
     override fun onListenerDisconnected() {
@@ -77,21 +64,7 @@ class DistractionNotificationListenerService : NotificationListenerService() {
             // Skip empty/ongoing system foreground notifications if not useful
             if (title.isBlank() && text.isBlank()) return
 
-            val blockerEnabled = DistractionManager.isNotificationBlockerEnabled(this)
-            val isPackageBlocked = DistractionManager.isPackageBlocked(this, pkg)
-            val mode = DistractionManager.getNotificationBlockerMode(this)
-            val isEssential = pkg == "com.android.dialer" || pkg == "com.google.android.dialer" || pkg == "com.android.phone" || pkg == "com.android.server.telecom"
-            val isBlocked = blockerEnabled && (isPackageBlocked || (mode == "all" && !isEssential))
-
-            // If the user blocked notifications for this app, cancel/dismiss it!
-            if (isBlocked) {
-                cancelNotification(sbn.key)
-                // Also attempt cancelNotification with tag and id
-                try {
-                    cancelNotification(sbn.packageName, sbn.tag, sbn.id)
-                } catch (e: Exception) {}
-                Log.d("DistractionService", "Blocked incoming notification from $pkg: $title")
-            }
+            val isBlocked = false
 
             val pm = packageManager
             val appName = try {

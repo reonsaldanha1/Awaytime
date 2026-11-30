@@ -34,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.awaytime.R
@@ -46,6 +47,7 @@ import com.example.awaytime.model.WidgetAccent
 import com.example.awaytime.model.WidgetTheme
 import com.example.awaytime.theme.*
 import com.example.awaytime.data.AppTimerManager
+import com.example.awaytime.data.FocusSessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,7 +76,7 @@ fun MainScreen(
         WidgetCategoryItem("daily", "Dailyaway", "Track your time away from your phone", R.drawable.ic_timer, PastelBlue),
         WidgetCategoryItem("weekly", "Weeklyaway", "Weekly away time & apps used over the week", R.drawable.ic_chart, PastelPeach),
         WidgetCategoryItem("customize", "Customize Widget", "Accent color, fonts & minimal black/white style", R.drawable.ic_palette, PastelYellow),
-        WidgetCategoryItem("distractions", "Distractions", "Notification reading & app distraction blocker", R.drawable.ic_bell, PastelCoral),
+        WidgetCategoryItem("distractions", "Distractions", "Lock distracting apps & manage app limits", R.drawable.ic_bell, PastelCoral),
         WidgetCategoryItem("streaks", "Focus & Streaks", "Current offline streak & phone-free intervals", R.drawable.ic_hourglass, PastelPink),
         WidgetCategoryItem("goals", "Daily Goals", "Set daily task deadlines with pre & on-time reminder alerts", R.drawable.ic_target, PastelMint),
         WidgetCategoryItem("app_timers", "App Timers", "Set specific app daily limits & auto-block access", R.drawable.ic_timer, PastelCoral),
@@ -103,8 +105,7 @@ fun MainScreen(
 
     var hasPermission by remember { mutableStateOf(AwayTimeManager.hasUsageStatsPermission(context)) }
     var showPermissionDialog by remember { mutableStateOf(!hasPermission) }
-    var hasNotificationPermission by remember { mutableStateOf(DistractionManager.hasNotificationListenerPermission(context)) }
-    var showNotificationPermissionDialog by remember { mutableStateOf(false) }
+    var hasOverlayPermission by remember { mutableStateOf(FocusSessionManager.canDrawOverlays(context)) }
 
     var todayStats by remember { mutableStateOf(AwayTimeManager.getTodayAwayStats(context)) }
     var weeklyStats by remember { mutableStateOf(AwayTimeManager.getWeeklyAwayStats(context)) }
@@ -118,14 +119,6 @@ fun MainScreen(
     var targetHours by remember { mutableStateOf(prefs.targetGoalHours) }
 
     val coroutineScope = rememberCoroutineScope()
-
-    // Sequential permission check: if usage permission is already granted, prompt notification permission if not yet asked
-    LaunchedEffect(hasPermission) {
-        if (hasPermission && !hasNotificationPermission && !prefs.hasPromptedNotificationPermission) {
-            showNotificationPermissionDialog = true
-            prefs.hasPromptedNotificationPermission = true
-        }
-    }
 
     LaunchedEffect(selectedItem) {
         if (selectedItem?.id == "daily") {
@@ -143,14 +136,9 @@ fun MainScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 val perm = AwayTimeManager.hasUsageStatsPermission(context)
                 hasPermission = perm
-                val notifPerm = DistractionManager.hasNotificationListenerPermission(context)
-                hasNotificationPermission = notifPerm
+                hasOverlayPermission = FocusSessionManager.canDrawOverlays(context)
                 if (perm) {
                     showPermissionDialog = false
-                    if (!notifPerm && !prefs.hasPromptedNotificationPermission) {
-                        showNotificationPermissionDialog = true
-                        prefs.hasPromptedNotificationPermission = true
-                    }
                 }
                 coroutineScope.launch(Dispatchers.IO) {
                     val tStats = AwayTimeManager.getTodayAwayStats(context)
@@ -277,10 +265,6 @@ fun MainScreen(
                 dismissButton = {
                     TextButton(onClick = {
                         showPermissionDialog = false
-                        if (!hasNotificationPermission && !prefs.hasPromptedNotificationPermission) {
-                            showNotificationPermissionDialog = true
-                            prefs.hasPromptedNotificationPermission = true
-                        }
                     }) {
                         Text("Not Now", color = TextMuted)
                     }
@@ -290,13 +274,17 @@ fun MainScreen(
             )
         }
 
-        // Notification Reading Permission Dialog (prompted sequentially after Usage Access)
-        if (showNotificationPermissionDialog && !hasNotificationPermission) {
+        // Mandatory Display Over Other Apps Permission Dialog
+        if (!hasOverlayPermission && !showPermissionDialog) {
             AlertDialog(
-                onDismissRequest = { showNotificationPermissionDialog = false },
+                onDismissRequest = {},
+                properties = DialogProperties(
+                    dismissOnBackPress = false,
+                    dismissOnClickOutside = false
+                ),
                 title = {
                     Text(
-                        text = "Notification Reading Permission",
+                        text = "Display Over Other Apps Required",
                         color = TextPrimary,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
@@ -304,7 +292,7 @@ fun MainScreen(
                 },
                 text = {
                     Text(
-                        text = "Awaytime needs Notification Access to show notifications under Distractions and allow you to block distracting app notifications.",
+                        text = "Display Over Other Apps is a mandatory permission for Awaytime to enforce Focus mode, Pause Before Launch timers, and App Limits.",
                         color = TextSecondary,
                         fontSize = 14.sp,
                         lineHeight = 20.sp
@@ -313,18 +301,12 @@ fun MainScreen(
                 confirmButton = {
                     Button(
                         onClick = {
-                            showNotificationPermissionDialog = false
-                            openNotificationListenerSettings(context)
+                            FocusSessionManager.openOverlaySettings(context)
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = PastelCoral),
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Grant Access", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showNotificationPermissionDialog = false }) {
-                        Text("Not Now", color = TextMuted)
+                        Text("Grant Permission", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                     }
                 },
                 containerColor = Color(0xFF0C0D12),

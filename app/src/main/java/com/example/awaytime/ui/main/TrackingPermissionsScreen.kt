@@ -451,20 +451,20 @@ private fun checkPermissions(context: Context): List<PermissionStatusItem> {
         )
     )
 
-    // 4. Display Over Other Apps Permission
+    // 4. Display Over Other Apps Permission (Mandatory)
     val hasOverlay = FocusSessionManager.canDrawOverlays(context)
     items.add(
         PermissionStatusItem(
             id = "overlay",
-            title = "Display Over Other Apps",
-            subtitle = "Enforces app locks for Distractions, App Timers, and Focus mode",
+            title = "Display Over Other Apps (Mandatory)",
+            subtitle = "Required for Focus mode, Pause Before Launch, and App Locks",
             isGranted = hasOverlay,
             isWorkingProperly = hasOverlay,
-            statusText = if (hasOverlay) "Active (Enabled)" else "Missing (Required for App Locks)",
+            statusText = if (hasOverlay) "Active (Enabled)" else "Missing (Mandatory Permission)",
             details = if (hasOverlay) {
-                "✓ Working properly: Screen overlay permission active. Restricts access to locked apps and shows lock screens instantly."
+                "✓ Working properly: Screen overlay permission active. Restricts access to locked apps and shows countdown/lock screens."
             } else {
-                "⚠ Missing: Awaytime cannot display the lock screen over restricted apps or timer-limited apps without this permission."
+                "⚠ Mandatory: Awaytime requires Display Over Other Apps to enforce Focus mode, Pause Before Launch, and App Limits."
             },
             onAction = { c ->
                 FocusSessionManager.openOverlaySettings(c)

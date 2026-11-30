@@ -43,8 +43,6 @@ fun DistractionsScreen(
     var hasOverlayPerm by remember { mutableStateOf(DistractionManager.hasOverlayPermission(context)) }
     var distractions by remember { mutableStateOf(DistractionManager.getDistractions(context)) }
     var selectedTab by remember { mutableStateOf("notifications") } // "notifications" or "blocked"
-    var isBlockerEnabled by remember { mutableStateOf(DistractionManager.isNotificationBlockerEnabled(context)) }
-    var blockerMode by remember { mutableStateOf(DistractionManager.getNotificationBlockerMode(context)) }
     var blockedPackages by remember { mutableStateOf(DistractionManager.getBlockedPackages(context)) }
     var showAddAppBlockDialog by remember { mutableStateOf(false) }
     var showOverlayPermissionDialog by remember { mutableStateOf(false) }
@@ -53,8 +51,6 @@ fun DistractionsScreen(
         hasPermission = DistractionManager.hasNotificationListenerPermission(context)
         hasOverlayPerm = DistractionManager.hasOverlayPermission(context)
         distractions = DistractionManager.getDistractions(context)
-        isBlockerEnabled = DistractionManager.isNotificationBlockerEnabled(context)
-        blockerMode = DistractionManager.getNotificationBlockerMode(context)
         blockedPackages = DistractionManager.getBlockedPackages(context)
     }
 
@@ -209,69 +205,25 @@ fun DistractionsScreen(
                     }
                 }
 
-                // Master Notification Blocker Card
+                // App Lock Card (Lock distracting apps without blocking notifications)
                 item {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(24.dp))
-                            .border(1.dp, if (isBlockerEnabled) Color(0xFF324738) else DarkCardBorder, RoundedCornerShape(24.dp)),
+                            .border(1.dp, DarkCardBorder, RoundedCornerShape(24.dp)),
                         color = DarkCardBg
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(CircleShape)
-                                            .background(if (isBlockerEnabled) Color(0xFF1B3828) else Color(0xFF232733)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_bell_off),
-                                            contentDescription = null,
-                                            tint = if (isBlockerEnabled) Color(0xFF69E094) else TextMutedGray,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text(
-                                            text = "Notification Blocker",
-                                            color = Color.White,
-                                            fontSize = 17.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = if (isBlockerEnabled) "Active • Suppressing alerts" else "Paused",
-                                            color = if (isBlockerEnabled) Color(0xFF69E094) else TextMutedGray,
-                                            fontSize = 12.5.sp
-                                        )
-                                    }
-                                }
-
-                                Switch(
-                                    checked = isBlockerEnabled,
-                                    onCheckedChange = {
-                                        isBlockerEnabled = it
-                                        DistractionManager.setNotificationBlockerEnabled(context, it)
-                                    },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
-                                        checkedTrackColor = Color(0xFF69E094)
-                                    )
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
                             Text(
-                                text = "Silently dismiss incoming notifications from selected or distracting apps to keep your attention on what matters.",
+                                text = "App Distraction Locker",
+                                color = Color.White,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Lock distracting apps so they cannot be opened while active.",
                                 color = TextMutedGray,
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp
@@ -279,59 +231,6 @@ fun DistractionsScreen(
 
                             Spacer(modifier = Modifier.height(14.dp))
 
-                            // Mode Selector Chips: Block Selected vs Block All
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable {
-                                            blockerMode = "selected"
-                                            DistractionManager.setNotificationBlockerMode(context, "selected")
-                                        },
-                                    color = if (blockerMode == "selected") Color(0xFF233229) else Color(0xFF141720),
-                                    border = if (blockerMode == "selected") androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF69E094)) else null,
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Box(modifier = Modifier.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = "Block Selected (${blockedPackages.size})",
-                                            color = if (blockerMode == "selected") Color.White else TextMutedGray,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                }
-
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable {
-                                            blockerMode = "all"
-                                            DistractionManager.setNotificationBlockerMode(context, "all")
-                                        },
-                                    color = if (blockerMode == "all") Color(0xFF3A201A) else Color(0xFF141720),
-                                    border = if (blockerMode == "all") androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF8A65)) else null,
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Box(modifier = Modifier.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = "Block All Distractions",
-                                            color = if (blockerMode == "all") Color.White else TextMutedGray,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Lock App Button
                             OutlinedButton(
                                 onClick = { showAddAppBlockDialog = true },
                                 modifier = Modifier.fillMaxWidth(),

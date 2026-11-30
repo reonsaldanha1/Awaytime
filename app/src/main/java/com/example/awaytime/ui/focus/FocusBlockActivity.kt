@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -212,7 +214,8 @@ fun FocusBlockScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Dynamic Motivational Quote (smoothly animated when refreshed)
+            // Dynamic Motivational Quote (Dot Matrix Font, smoothly animated when refreshed)
+            val dotMatrixFont = remember { FontFamily(Font(R.font.dot_matrix)) }
             AnimatedContent(
                 targetState = currentQuote,
                 transitionSpec = {
@@ -224,9 +227,10 @@ fun FocusBlockScreen(
                 Text(
                     text = quote,
                     color = Color.White,
+                    fontFamily = dotMatrixFont,
                     fontSize = if (quote.length > 50) 19.sp else 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp,
+                    fontWeight = FontWeight.Normal,
+                    letterSpacing = 1.2.sp,
                     textAlign = TextAlign.Center,
                     lineHeight = if (quote.length > 50) 28.sp else 32.sp,
                     modifier = Modifier

@@ -45,7 +45,7 @@ object DistractionManager {
     private val recentNotifications = mutableListOf<DistractionItem>()
 
     fun isNotificationBlockerEnabled(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_NOTIFICATION_BLOCKER_ENABLED, true)
+        return false
     }
 
     fun setNotificationBlockerEnabled(context: Context, enabled: Boolean) {
@@ -102,10 +102,6 @@ object DistractionManager {
             current.remove(packageName)
         }
         getPrefs(context).edit().putStringSet(KEY_BLOCKED_PACKAGES, current).apply()
-
-        if (blocked) {
-            DistractionNotificationListenerService.dismissNotificationsForPackage(packageName)
-        }
         AppTimerManager.startOrUpdateMonitoring(context)
     }
 
